@@ -145,9 +145,10 @@ export default function Landing() {
             <img src="/app_logo.png" alt="" className="h-7 w-7 rounded-lg object-cover" />
             <span className="text-sm font-extrabold text-slate-700">{t('মিলস অ্যাডমিন', 'Meals Admin')}</span>
           </div>
-          <p className="text-xs text-slate-400">
-            {t('শুধু ম্যানেজার ও মালিকের জন্য', 'For managers & owners only')}
-          </p>
+          <div className="flex flex-wrap gap-4 text-xs text-slate-400">
+            <Link to="/privacy" className="hover:text-brand hover:underline">{t('গোপনীয়তা নীতি', 'Privacy Policy')}</Link>
+            <Link to="/terms" className="hover:text-brand hover:underline">{t('ব্যবহারের শর্ত', 'Terms of Service')}</Link>
+          </div>
           <Link to="/login" className="text-xs font-semibold text-brand hover:underline">
             {t('লগইন →', 'Sign in →')}
           </Link>
