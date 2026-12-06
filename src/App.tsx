@@ -5,6 +5,7 @@ import Bazar from './pages/Bazar';
 import Dashboard from './pages/Dashboard';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
+import DeleteAccount from './pages/DeleteAccount';
 import Privacy from './pages/Privacy';
 import Terms from './pages/Terms';
 import Meals from './pages/Meals';
@@ -41,6 +42,7 @@ export default function App() {
         <Route path="/login" element={isAuthed ? <Navigate to="/" replace /> : isLoading ? <Spinner /> : <Login />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
+        <Route path="/account/delete" element={<DeleteAccount />} />
         <Route element={<Guard />}>
           <Route index element={<Dashboard />} />
           <Route path="meals" element={<Meals />} />
