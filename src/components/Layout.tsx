@@ -46,7 +46,7 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen lg:flex lg:items-start">
-      <aside className={`no-print fixed inset-y-0 left-0 z-40 w-64 transform border-r border-slate-200 bg-white p-4 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:overflow-y-auto ${open ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside className={`no-print fixed inset-y-0 left-0 z-40 flex w-64 flex-col transform border-r border-slate-200 bg-white p-4 pb-24 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:overflow-y-auto ${open ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="mb-6 flex items-center gap-2 px-1">
           <img src="/app_logo.png" alt="Meals Admin" className="h-9 w-9 rounded-xl object-cover" />
           <div className="leading-tight">
@@ -59,6 +59,17 @@ export default function Layout() {
             <NavLink key={n.to} to={n.to} end={n.end} className={link}><Icon name={n.icon} className="h-5 w-5 shrink-0" />{n.label}</NavLink>
           ))}
         </nav>
+
+        {/* ── Version footer ── */}
+        <div className="absolute bottom-0 left-0 right-0 border-t border-slate-100 p-4">
+          <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5">
+            <img src="/app_logo.png" alt="" className="h-7 w-7 rounded-lg object-cover" />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold text-slate-700">{t('মিলস অ্যাডমিন', 'Meals Admin')}</p>
+              <p className="text-[10px] text-slate-400">v1.0.0 · Mess Manager</p>
+            </div>
+          </div>
+        </div>
       </aside>
       {open && <div className="no-print fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setOpen(false)} />}
 
