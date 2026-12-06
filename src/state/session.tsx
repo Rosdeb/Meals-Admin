@@ -29,6 +29,7 @@ interface Ctx extends SessionState {
   mess: Mess | null;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
   selectMess: (id: string) => Promise<void>;
 }
 const SessionCtx = createContext<Ctx | null>(null);
@@ -84,6 +85,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     },
     logout: async () => {
       try { await http.post('/auth/logout', { refreshToken: tokens.refresh }); } catch { /* signing out anyway */ }
+      tokens.clear();
+      setS(EMPTY);
+    },
+    deleteAccount: async () => {
+      await http.del('/me');
       tokens.clear();
       setS(EMPTY);
     },

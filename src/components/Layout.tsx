@@ -1,11 +1,11 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useI18n, monthLabel } from '../lib/i18n';
 import { currentMonth, shiftMonth } from '../lib/dates';
 import { useMonth } from '../state/month';
 import { useSession } from '../state/session';
-import { useConfirm } from './ui';
+import { useConfirm, useToast } from './ui';
 import { Icon, type IconName } from './Icon';
 
 export function MonthSwitcher() {
@@ -24,8 +24,19 @@ export default function Layout() {
   const { t, lang, setLang } = useI18n();
   const s = useSession();
   const confirm = useConfirm();
+  const toast = useToast();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) setProfileOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
 
   const nav: { to: string; label: string; icon: IconName; end?: boolean }[] = [
     { to: '/', label: t('ড্যাশবোর্ড', 'Dashboard'), icon: 'chart', end: true },
@@ -38,7 +49,25 @@ export default function Layout() {
   ];
 
   const signOut = async () => {
+    setProfileOpen(false);
     if (await confirm({ title: t('লগআউট করবেন?', 'Sign out?'), message: t('আপনাকে আবার লগইন করতে হবে।', 'You will need to sign in again.') })) { qc.clear(); s.logout(); }
+  };
+
+  const deleteAccount = async () => {
+    setProfileOpen(false);
+    const ok = await confirm({
+      title: t('অ্যাকাউন্ট মুছে ফেলবেন?', 'Delete account?'),
+      message: t('এই কাজটি স্থায়ী। আপনার সমস্ত তথ্য চিরতরে মুছে যাবে এবং পূর্বাবস্থায় ফেরানো সম্ভব নয়।', 'This is permanent. All your data will be erased and cannot be undone.'),
+      confirmLabel: t('হ্যাঁ, মুছে দিন', 'Yes, delete'),
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      qc.clear();
+      await s.deleteAccount();
+    } catch {
+      toast(t('অ্যাকাউন্ট মুছতে ব্যর্থ হয়েছে', 'Failed to delete account'), 'err');
+    }
   };
 
   const link = ({ isActive }: { isActive: boolean }) =>
@@ -84,7 +113,40 @@ export default function Layout() {
               </select>
             )}
             <button className="btn-outline" onClick={() => setLang(lang === 'bn' ? 'en' : 'bn')}>{lang === 'bn' ? 'EN' : 'বাং'}</button>
-            <button className="btn-outline" onClick={signOut}>{t('লগআউট', 'Sign out')}</button>
+
+            {/* Profile dropdown */}
+            <div className="relative" ref={profileRef}>
+              <button onClick={() => setProfileOpen((p) => !p)}
+                className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold hover:bg-slate-50 transition">
+                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-[10px] font-extrabold text-white">
+                  {(s.user?.name ?? 'U')[0].toUpperCase()}
+                </div>
+                <Icon name="chevron-right" className={`h-3.5 w-3.5 text-slate-400 transition-transform ${profileOpen ? 'rotate-90' : ''}`} />
+              </button>
+
+              {profileOpen && (
+                <div className="absolute right-0 top-full z-50 mt-2 w-52 overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-slate-100">
+                  {/* User info */}
+                  <div className="border-b border-slate-100 px-4 py-3">
+                    <p className="text-xs font-extrabold text-slate-800 truncate">{s.user?.name}</p>
+                    <p className="text-[11px] text-slate-400 truncate">{s.user?.email}</p>
+                  </div>
+                  {/* Actions */}
+                  <div className="p-1.5">
+                    <button onClick={signOut}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+                      <Icon name="lock" className="h-4 w-4 text-slate-400" />
+                      {t('লগআউট', 'Sign out')}
+                    </button>
+                    <button onClick={deleteAccount}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50 transition">
+                      <Icon name="close" className="h-4 w-4 text-red-400" />
+                      {t('অ্যাকাউন্ট মুছুন', 'Delete account')}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl p-4 sm:p-6"><Outlet /></main>
