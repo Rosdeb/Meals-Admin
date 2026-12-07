@@ -13,6 +13,7 @@ import Members from './pages/Members';
 import Money from './pages/Money';
 import NoAccess from './pages/NoAccess';
 import Reports from './pages/Reports';
+import Shared from './pages/Shared';
 import Statements from './pages/Statements';
 import { guardDecision, useSession } from './state/session';
 
@@ -49,6 +50,7 @@ export default function App() {
           <Route path="bazar" element={<Bazar />} />
           <Route path="money" element={<Money />} />
           <Route path="members" element={<Members />} />
+          <Route path="shared" element={<Shared />} />
           <Route path="reports" element={<Reports />} />
           <Route path="statements" element={<Statements />} />
         </Route>

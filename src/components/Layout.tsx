@@ -44,6 +44,7 @@ export default function Layout() {
     { to: '/bazar', label: t('বাজার', 'Bazar'), icon: 'cart' },
     { to: '/money', label: t('টাকা', 'Money'), icon: 'wallet' },
     { to: '/members', label: t('সদস্য ও রুম', 'Members & rooms'), icon: 'users' },
+    { to: '/shared', label: t('শেয়ার্ড খরচ', 'Shared expenses'), icon: 'split' },
     { to: '/reports', label: t('রিপোর্ট', 'Reports'), icon: 'bar-chart' },
     { to: '/statements', label: t('স্টেটমেন্ট', 'Statements'), icon: 'file' },
   ];

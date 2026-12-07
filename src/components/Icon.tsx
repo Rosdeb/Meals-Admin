@@ -27,7 +27,8 @@ export type IconName =
   | 'calendar'
   | 'bar-chart'
   | 'trash'
-  | 'excel';
+  | 'excel'
+  | 'split';
 
 const glyphs: Record<IconName, ReactNode> = {
   chart: (
@@ -150,6 +151,11 @@ const glyphs: Record<IconName, ReactNode> = {
     <>
       <rect x="3" y="3" width="18" height="18" rx="2" />
       <path d="M7 8l3 4-3 4M17 8h-4M17 12h-4M17 16h-4" />
+    </>
+  ),
+  split: (
+    <>
+      <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
     </>
   ),
 };
