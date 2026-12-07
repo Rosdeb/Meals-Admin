@@ -25,7 +25,9 @@ export type IconName =
   | 'minus'
   | 'plus-minus'
   | 'calendar'
-  | 'bar-chart';
+  | 'bar-chart'
+  | 'trash'
+  | 'excel';
 
 const glyphs: Record<IconName, ReactNode> = {
   chart: (
@@ -137,6 +139,17 @@ const glyphs: Record<IconName, ReactNode> = {
   'bar-chart': (
     <>
       <path d="M4 20V8M9 20V4M14 20v-8M19 20v-6" />
+    </>
+  ),
+  trash: (
+    <>
+      <path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+    </>
+  ),
+  excel: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M7 8l3 4-3 4M17 8h-4M17 12h-4M17 16h-4" />
     </>
   ),
 };

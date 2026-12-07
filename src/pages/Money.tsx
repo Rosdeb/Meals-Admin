@@ -107,6 +107,21 @@ export default function Money() {
   const all = [...(m.data?.deposits ?? [])].sort((a, b) => b.date.localeCompare(a.date));
   const confirmedTotal = all.filter((x) => x.status === 'confirmed').reduce((s, x) => s + x.amount, 0);
 
+  const deleteDeposit = async (dep: Deposit) => {
+    const yes = await confirm({
+      title: t('এই জমা মুছে ফেলবেন?', 'Delete this deposit?'),
+      message: `${dep.memberName} — ${money(Math.abs(dep.amount))} (${dep.method}, ${dg(dep.date)})`,
+      danger: true,
+      confirmLabel: t('মুছুন', 'Delete'),
+    });
+    if (!yes) return;
+    setBusyId(dep.id);
+    await run(() => http.del(`/messes/${messId}/deposits/${dep.id}`),
+      t('জমা মুছে ফেলা হয়েছে', 'Deposit deleted'));
+    await m.refresh();
+    setBusyId(null);
+  };
+
   const decide = async (dep: Deposit, ok: boolean) => {
     const yes = await confirm({
       title: ok ? t('জমা নিশ্চিত করবেন?', 'Confirm this deposit?') : t('জমা বাতিল করবেন?', 'Reject this deposit?'),
@@ -164,10 +179,20 @@ export default function Money() {
               <table className="w-full min-w-[520px] text-sm">
                 <tbody>
                   {all.map((dep) => (
-                    <tr key={dep.id} className="border-b border-slate-100 last:border-0">
+                    <tr key={dep.id} className="border-b border-slate-100 last:border-0 group">
                       <td className="px-4 py-3"><div className="font-semibold">{dep.memberName}</div><div className="text-xs text-slate-500">{dep.method} • {dg(dep.date)}{dep.recordedByName ? ` • ${t('রেকর্ড করেছেন', 'by')} ${dep.recordedByName}` : ''}</div></td>
                       <td className={`px-4 text-right font-extrabold ${dep.amount < 0 ? 'text-red-600' : 'text-emerald-600'}`}>{dep.amount < 0 ? '−' : '+'}{money(Math.abs(dep.amount))}</td>
                       <td className="px-4 text-right">{chip(dep.status)}</td>
+                      <td className="px-3 text-right">
+                        <button
+                          disabled={busyId === dep.id}
+                          onClick={() => deleteDeposit(dep)}
+                          className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-40"
+                          title={t('মুছুন', 'Delete')}
+                        >
+                          <Icon name="trash" className="h-4 w-4" />
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

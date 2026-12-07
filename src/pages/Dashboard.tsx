@@ -7,11 +7,14 @@ import { useSession } from '../state/session';
 import { Async, Chip } from '../components/ui';
 import { Icon, type IconName } from '../components/Icon';
 
-function Stat({ icon, label, value }: { icon: IconName; label: string; value: string }) {
+function Stat({ icon, label, value, highlight }: { icon: IconName; label: string; value: string; highlight?: 'green' | 'red' }) {
   return (
-    <div className="card">
-      <div className="flex items-center gap-2 text-xs font-semibold text-slate-500"><Icon name={icon} className="h-4 w-4 text-brand-dark" />{label}</div>
-      <div className="mt-2 text-2xl font-extrabold">{value}</div>
+    <div className={`card ${highlight === 'green' ? 'border-emerald-200 bg-emerald-50' : highlight === 'red' ? 'border-red-200 bg-red-50' : ''}`}>
+      <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+        <Icon name={icon} className={`h-4 w-4 ${highlight === 'green' ? 'text-emerald-600' : highlight === 'red' ? 'text-red-500' : 'text-brand-dark'}`} />
+        {label}
+      </div>
+      <div className={`mt-2 text-2xl font-extrabold ${highlight === 'green' ? 'text-emerald-700' : highlight === 'red' ? 'text-red-600' : ''}`}>{value}</div>
     </div>
   );
 }
@@ -24,18 +27,22 @@ export default function Dashboard() {
 
   const d = m.data;
   const s = m.summary;
+
+  // Cash in hand: total deposits (confirmed) + own-pocket bazar − total bazar − shared expenses
+  const cashInHand = (() => {
+    if (!d || !s) return null;
+    const confirmedDeposits = d.deposits.filter((x) => x.status === 'confirmed').reduce((acc, x) => acc + x.amount, 0);
+    const approvedBazar = d.bazar.filter((b) => b.status === 'approved');
+    const totalBazar = approvedBazar.reduce((acc, b) => acc + b.amount, 0);
+    const ownPocketBazar = approvedBazar.filter((b) => !b.paidFromFund).reduce((acc, b) => acc + b.amount, 0);
+    const totalShared = d.shared.reduce((acc, e) => acc + e.amount, 0);
+    return confirmedDeposits + ownPocketBazar - totalBazar - totalShared;
+  })();
+
   const pending: { icon: IconName; title: string; n: number; to: string; loading: boolean }[] = [
     { icon: 'utensils', title: t('মিল পরিবর্তনের অনুরোধ', 'Meal update requests'), n: reqs.data?.length ?? 0, to: '/meals?tab=requests', loading: reqs.isLoading },
     { icon: 'cart', title: t('সদস্যের বাজার অনুমোদন', 'Member bazar approvals'), n: d?.bazar.filter((b) => b.status === 'pending').length ?? 0, to: '/bazar?tab=pending', loading: false },
     { icon: 'wallet', title: t('জমা নিশ্চিতকরণ', 'Deposit confirmations'), n: d?.deposits.filter((x) => x.status === 'pending').length ?? 0, to: '/money?tab=pending', loading: false },
-  ];
-  const sections: { icon: IconName; label: string; to: string }[] = [
-    { icon: 'utensils', label: t('মিল', 'Meals'), to: '/meals' },
-    { icon: 'cart', label: t('বাজার', 'Bazar'), to: '/bazar' },
-    { icon: 'wallet', label: t('টাকা', 'Money'), to: '/money' },
-    { icon: 'users', label: t('সদস্য ও রুম', 'Members & rooms'), to: '/members' },
-    { icon: 'bar-chart', label: t('রিপোর্ট', 'Reports'), to: '/reports' },
-    { icon: 'file', label: t('স্টেটমেন্ট', 'Statements'), to: '/statements' },
   ];
 
   return (
@@ -45,16 +52,30 @@ export default function Dashboard() {
         {d && s && (
           <>
             {d.closings.some((c) => c.month === m.month) && (
-              <div className="flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-2.5 text-sm font-medium text-amber-800"><Icon name="lock" className="h-4 w-4" />{t('এই মাস ক্লোজ করা হয়েছে', 'This month is closed')}</div>
+              <div className="flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-2.5 text-sm font-medium text-amber-800">
+                <Icon name="lock" className="h-4 w-4" />
+                {t('এই মাস ক্লোজ করা হয়েছে', 'This month is closed')}
+              </div>
             )}
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+
+            {/* Stat tiles — 3 cols on mobile, 6 on large */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               <Stat icon="trending" label={t('মিল রেট', 'Meal rate')} value={money(s.effectiveMealRate, true)} />
               <Stat icon="utensils" label={t('মোট মিল', 'Total meals')} value={num(s.totalMeals)} />
               <Stat icon="cart" label={t('মোট বাজার', 'Total bazar')} value={money(s.totalBazar)} />
               <Stat icon="wallet" label={t('মোট জমা', 'Total deposits')} value={money(s.totalDeposits)} />
               <Stat icon="users" label={t('সদস্য সংখ্যা', 'Members')} value={num(d.members.filter((x) => x.isActive).length)} />
+              {cashInHand !== null && (
+                <Stat
+                  icon="trending"
+                  label={t('নগদ হাতে', 'Cash in hand')}
+                  value={`${cashInHand < 0 ? '−' : ''}${money(Math.abs(cashInHand))}`}
+                  highlight={cashInHand >= 0 ? 'green' : 'red'}
+                />
+              )}
             </div>
 
+            {/* Pending items */}
             <section>
               <h2 className="mb-3 font-extrabold">{t('অপেক্ষমাণ কাজ', 'Pending items')}</h2>
               <div className="grid gap-3 md:grid-cols-3">
@@ -68,12 +89,23 @@ export default function Dashboard() {
               </div>
             </section>
 
-            {/* Current balance per member */}
+            {/* Member balances with Insights button */}
             {s.statements.length > 0 && (
               <section>
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="font-extrabold">{t(`${monthLabel(m.month, lang)} — সদস্যদের ব্যালেন্স`, `${monthLabel(m.month, lang)} — Member balances`)}</h2>
-                  <Link to="/statements" className="text-xs font-semibold text-brand hover:underline">{t('বিস্তারিত →', 'Details →')}</Link>
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h2 className="font-extrabold">
+                    {t(`${monthLabel(m.month, lang)} — সদস্যদের ব্যালেন্স`, `${monthLabel(m.month, lang)} — Member balances`)}
+                  </h2>
+                  <div className="flex items-center gap-2">
+                    <Link to="/reports" className="btn-outline !py-1.5 !text-xs flex items-center gap-1.5">
+                      <Icon name="bar-chart" className="h-3.5 w-3.5" />
+                      {t('ইনসাইটস', 'Insights')}
+                    </Link>
+                    <Link to="/statements" className="btn-primary !py-1.5 !text-xs flex items-center gap-1.5">
+                      <Icon name="file" className="h-3.5 w-3.5" />
+                      {t('বিস্তারিত', 'Full report')}
+                    </Link>
+                  </div>
                 </div>
                 <div className="card !p-0">
                   <div className="overflow-x-auto">
@@ -107,12 +139,13 @@ export default function Dashboard() {
                       </tbody>
                       <tfoot>
                         <tr className="border-t-2 border-slate-200 bg-slate-50 text-xs font-bold text-slate-600">
-                          <td className="px-4 py-2" colSpan={4}>{t('নেট পজিশন (হাতে নগদ আনুমানিক)', 'Net position (estimated cash in hand)')}</td>
+                          <td className="px-4 py-2" colSpan={4}>{t('নগদ হাতে (আনুমানিক)', 'Cash in hand (est.)')}</td>
                           <td className="px-4 py-2 text-right">
-                            {(() => {
-                              const cashInHand = s.statements.reduce((acc, r) => acc + r.previousBalance + r.totalDeposits + r.bazarPaid, 0) - s.totalBazar - s.totalSharedExpenses;
-                              return <span className={cashInHand >= 0 ? 'text-emerald-700' : 'text-red-600'}>{money(Math.abs(cashInHand))}</span>;
-                            })()}
+                            {cashInHand !== null && (
+                              <span className={cashInHand >= 0 ? 'text-emerald-700' : 'text-red-600'}>
+                                {cashInHand < 0 ? '−' : ''}{money(Math.abs(cashInHand))}
+                              </span>
+                            )}
                           </td>
                         </tr>
                       </tfoot>
@@ -120,22 +153,13 @@ export default function Dashboard() {
                   </div>
                 </div>
                 {d.closings.some((c) => c.month === m.month) && (
-                  <p className="mt-1.5 flex items-center gap-1 text-xs text-slate-400"><Icon name="lock" className="h-3 w-3" />{t('এই মাস চূড়ান্ত করা হয়েছে', 'This month is finalised')}</p>
+                  <p className="mt-1.5 flex items-center gap-1 text-xs text-slate-400">
+                    <Icon name="lock" className="h-3 w-3" />
+                    {t('এই মাস চূড়ান্ত করা হয়েছে', 'This month is finalised')}
+                  </p>
                 )}
               </section>
             )}
-
-            <section>
-              <h2 className="mb-3 font-extrabold">{t('বিভাগসমূহ', 'Sections')}</h2>
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-                {sections.map(({ icon, label, to }) => (
-                  <Link key={to} to={to} className="card py-6 text-center transition hover:border-brand">
-                    <Icon name={icon} className="mx-auto h-7 w-7 text-brand-dark" />
-                    <div className="mt-2 text-sm font-bold">{label}</div>
-                  </Link>
-                ))}
-              </div>
-            </section>
           </>
         )}
       </Async>

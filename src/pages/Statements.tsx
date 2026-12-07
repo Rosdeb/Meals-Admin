@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import html2canvas from 'html2canvas';
+import * as XLSX from 'xlsx';
 import { http } from '../lib/api';
 import { monthLabel, useI18n } from '../lib/i18n';
 import type { Statement } from '../lib/types';
@@ -26,6 +27,8 @@ export default function Statements() {
   const area = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<Statement | null>(null);
   const [busy, setBusy] = useState(false);
+  const [excelModal, setExcelModal] = useState(false);
+  const [excelSheets, setExcelSheets] = useState({ statements: true, deposits: true, bazar: true, meals: false });
 
   const d = m.data;
   const closing = d?.closings.find((c) => c.month === m.month);
@@ -71,6 +74,50 @@ export default function Statements() {
     }
   };
 
+  const exportExcel = () => {
+    if (!d) return;
+    const wb = XLSX.utils.book_new();
+    const label = monthLabel(m.month, lang);
+
+    if (excelSheets.statements) {
+      const ws = XLSX.utils.aoa_to_sheet([
+        ['Member', 'Meals', 'Meal Rate', 'Meal Cost', 'Shared Cost', 'Total Cost', 'Deposits', 'Bazar Paid', 'Prev Balance', 'Net Balance'],
+        ...sorted.map((r) => [r.memberName, r.totalMeals, r.mealRate, r.mealCost, r.sharedExpensesCost, r.totalCost, r.totalDeposits, r.bazarPaid, r.previousBalance, r.netBalance]),
+      ]);
+      XLSX.utils.book_append_sheet(wb, ws, 'Statements');
+    }
+
+    if (excelSheets.deposits) {
+      const deps = [...d.deposits].sort((a, b) => b.date.localeCompare(a.date));
+      const ws = XLSX.utils.aoa_to_sheet([
+        ['Member', 'Date', 'Amount', 'Method', 'Reference', 'Note', 'Status', 'Recorded By'],
+        ...deps.map((r) => [r.memberName, r.date, r.amount, r.method, r.reference, r.note, r.status, r.recordedByName]),
+      ]);
+      XLSX.utils.book_append_sheet(wb, ws, 'Deposits');
+    }
+
+    if (excelSheets.bazar) {
+      const baz = [...d.bazar].sort((a, b) => b.date.localeCompare(a.date));
+      const ws = XLSX.utils.aoa_to_sheet([
+        ['Date', 'Bought By', 'Amount', 'Category', 'Note', 'Status', 'Paid From Fund'],
+        ...baz.map((r) => [r.date, r.boughtByName, r.amount, r.category, r.note, r.status, r.paidFromFund ? 'Yes' : 'No']),
+      ]);
+      XLSX.utils.book_append_sheet(wb, ws, 'Bazar');
+    }
+
+    if (excelSheets.meals) {
+      const memberMap = Object.fromEntries(d.members.map((x) => [x.id, x.name]));
+      const ws = XLSX.utils.aoa_to_sheet([
+        ['Member', 'Date', 'Breakfast', 'Lunch', 'Dinner', 'Guest'],
+        ...d.meals.map((r) => [memberMap[r.memberId] ?? r.memberId, r.date, r.breakfast, r.lunch, r.dinner, r.guest]),
+      ]);
+      XLSX.utils.book_append_sheet(wb, ws, 'Meals');
+    }
+
+    XLSX.writeFile(wb, `${d.mess.name}-${label}.xlsx`);
+    setExcelModal(false);
+  };
+
   const csv = () => {
     const head = ['Member', 'Meals', 'Rate', 'Meal cost', 'Shared cost', 'Total cost', 'Deposits', 'Bazar paid', 'Previous', 'Balance'];
     const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
@@ -86,6 +133,7 @@ export default function Statements() {
           <button className="btn-outline" disabled={!d || busy} onClick={() => window.print()}><Icon name="printer" className="h-4 w-4" />PDF</button>
           <button className="btn-outline" disabled={!d || busy} onClick={png}><Icon name="image" className="h-4 w-4" />{t('ছবি', 'Image')}</button>
           <button className="btn-outline" disabled={!d || busy} onClick={csv}><Icon name="file" className="h-4 w-4" />CSV</button>
+          <button className="btn-outline" disabled={!d || busy} onClick={() => setExcelModal(true)}><Icon name="excel" className="h-4 w-4" />Excel</button>
           <button className="btn-danger" disabled={!d || busy || !!closing} onClick={closeMonth}><Icon name="lock" className="h-4 w-4" />{closing ? t('মাস ক্লোজ করা হয়েছে', 'Month closed') : t('মাস ক্লোজ করুন', 'Close month')}</button>
         </div>
       </div>
@@ -203,6 +251,38 @@ export default function Statements() {
           </div>
         )}
       </Async>
+
+      {excelModal && (
+        <Modal title={t('Excel রিপোর্ট', 'Excel Export')} onClose={() => setExcelModal(false)} size="sm">
+          <p className="mb-4 text-sm text-slate-500">{t('কোন শীট এক্সপোর্ট করবেন বেছে নিন', 'Choose which sheets to include')}</p>
+          <div className="space-y-3">
+            {([
+              ['statements', t('স্টেটমেন্ট (সদস্যওয়ারি)', 'Member statements')],
+              ['deposits', t('সব জমা', 'All deposits')],
+              ['bazar', t('বাজার খরচ', 'Bazar expenses')],
+              ['meals', t('মিল এন্ট্রি', 'Meal entries')],
+            ] as [keyof typeof excelSheets, string][]).map(([key, label]) => (
+              <label key={key} className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 px-4 py-3 hover:bg-slate-50 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={excelSheets[key]}
+                  onChange={(e) => setExcelSheets((prev) => ({ ...prev, [key]: e.target.checked }))}
+                  className="h-4 w-4 rounded accent-brand"
+                />
+                <span className="text-sm font-medium">{label}</span>
+              </label>
+            ))}
+          </div>
+          <button
+            className="btn-primary mt-5 w-full"
+            disabled={!Object.values(excelSheets).some(Boolean)}
+            onClick={exportExcel}
+          >
+            <Icon name="excel" className="h-4 w-4" />
+            {t('ডাউনলোড করুন', 'Download Excel')}
+          </button>
+        </Modal>
+      )}
 
       {open && (
         <Modal title={open.memberName} onClose={() => setOpen(null)} size="sm">
