@@ -13,6 +13,7 @@ import Members from './pages/Members';
 import Money from './pages/Money';
 import NoAccess from './pages/NoAccess';
 import Reports from './pages/Reports';
+import Settings from './pages/Settings';
 import Shared from './pages/Shared';
 import Statements from './pages/Statements';
 import { guardDecision, useSession } from './state/session';
@@ -53,6 +54,7 @@ export default function App() {
           <Route path="shared" element={<Shared />} />
           <Route path="reports" element={<Reports />} />
           <Route path="statements" element={<Statements />} />
+          <Route path="settings" element={<Settings />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

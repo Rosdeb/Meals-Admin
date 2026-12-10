@@ -47,6 +47,7 @@ export default function Layout() {
     { to: '/shared', label: t('শেয়ার্ড খরচ', 'Shared expenses'), icon: 'split' },
     { to: '/reports', label: t('রিপোর্ট', 'Reports'), icon: 'bar-chart' },
     { to: '/statements', label: t('স্টেটমেন্ট', 'Statements'), icon: 'file' },
+    { to: '/settings', label: t('সেটিংস', 'Settings'), icon: 'settings' },
   ];
 
   const signOut = async () => {
