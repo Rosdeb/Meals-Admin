@@ -12,6 +12,9 @@ interface MessSettings {
   requireBazarApproval: boolean;
   memberCanAddBazar: boolean;
   memberCanUseFund: boolean;
+  defaultBreakfast: number;
+  defaultLunch: number;
+  defaultDinner: number;
 }
 
 export default function Settings() {
@@ -33,6 +36,9 @@ export default function Settings() {
     requireBazarApproval: mess?.settings?.requireBazarApproval ?? true,
     memberCanAddBazar: mess?.settings?.memberCanAddBazar ?? true,
     memberCanUseFund: mess?.settings?.memberCanUseFund ?? true,
+    defaultBreakfast: Number(mess?.settings?.defaultBreakfast ?? 0),
+    defaultLunch: Number(mess?.settings?.defaultLunch ?? 1),
+    defaultDinner: Number(mess?.settings?.defaultDinner ?? 1),
   };
 
   const [form, setForm] = useState<MessSettings>(raw);
@@ -184,6 +190,47 @@ export default function Settings() {
               <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${form.memberCanUseFund ? 'translate-x-5' : ''}`} />
             </div>
           </label>
+        </div>
+
+        {/* Default Daily Meals */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h2 className="font-semibold text-slate-800 mb-1">{t('স্বয়ংক্রিয় দৈনিক মিল', 'Auto Daily Meal Defaults')}</h2>
+          <p className="text-xs text-slate-400 mb-5">
+            {t('প্রতিদিন সদস্যের মিল এন্ট্রি না থাকলে এই ডিফল্ট ব্যবহার হবে।', 'Used as the default meal value when no entry exists for the day.')}
+          </p>
+          <div className="space-y-4">
+            {([
+              { key: 'defaultBreakfast', label: t('সকালের নাস্তা', 'Breakfast'), emoji: '🌅' },
+              { key: 'defaultLunch',     label: t('দুপুরের খাবার', 'Lunch'),     emoji: '☀️' },
+              { key: 'defaultDinner',    label: t('রাতের খাবার',  'Dinner'),     emoji: '🌙' },
+            ] as const).map(({ key, label, emoji }) => (
+              <div key={key} className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-lg">{emoji}</span>
+                  <p className="text-sm font-medium text-slate-700">{label}</p>
+                </div>
+                <div className="flex gap-2">
+                  {[
+                    { val: 0,   display: t('অফ', 'Off') },
+                    { val: 0.5, display: '½' },
+                    { val: 1,   display: t('অন', 'On') },
+                  ].map(({ val, display }) => (
+                    <button
+                      key={val}
+                      onClick={() => setForm((f) => ({ ...f, [key]: val }))}
+                      className={`min-w-[52px] py-2 rounded-xl border text-sm font-semibold transition-colors ${
+                        form[key] === val
+                          ? 'bg-brand text-white border-brand shadow-sm'
+                          : 'border-slate-200 text-slate-500 hover:bg-slate-50'
+                      }`}
+                    >
+                      {display}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Save */}
