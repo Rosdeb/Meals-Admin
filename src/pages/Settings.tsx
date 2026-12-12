@@ -11,6 +11,7 @@ interface MessSettings {
   guestMealWeight: number;
   requireBazarApproval: boolean;
   memberCanAddBazar: boolean;
+  memberCanUseFund: boolean;
 }
 
 export default function Settings() {
@@ -31,6 +32,7 @@ export default function Settings() {
     guestMealWeight: Number(mess?.settings?.guestMealWeight ?? 1),
     requireBazarApproval: mess?.settings?.requireBazarApproval ?? true,
     memberCanAddBazar: mess?.settings?.memberCanAddBazar ?? true,
+    memberCanUseFund: mess?.settings?.memberCanUseFund ?? true,
   };
 
   const [form, setForm] = useState<MessSettings>(raw);
@@ -167,6 +169,19 @@ export default function Settings() {
               className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${form.memberCanAddBazar ? 'bg-brand' : 'bg-slate-200'}`}
             >
               <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${form.memberCanAddBazar ? 'translate-x-5' : ''}`} />
+            </div>
+          </label>
+
+          <label className="flex items-center justify-between gap-4 cursor-pointer">
+            <div>
+              <p className="text-sm font-medium text-slate-700">{t('সদস্য মেস ফান্ড থেকে বাজার করতে পারবে', 'Members can mark bazar as paid from mess fund')}</p>
+              <p className="text-xs text-slate-400">{t('চালু থাকলে সদস্যরাও "মেসের জমা থেকে কেনা" টগল দেখতে পাবে', 'When on, members also see the "paid from mess fund" toggle when adding bazar')}</p>
+            </div>
+            <div
+              onClick={() => setForm((f) => ({ ...f, memberCanUseFund: !f.memberCanUseFund }))}
+              className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${form.memberCanUseFund ? 'bg-brand' : 'bg-slate-200'}`}
+            >
+              <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${form.memberCanUseFund ? 'translate-x-5' : ''}`} />
             </div>
           </label>
         </div>
