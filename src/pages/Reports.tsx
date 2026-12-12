@@ -14,34 +14,38 @@ function BarChart({
   color: string;
   valueLabel: (v: number) => string;
 }) {
-  const h = 160;
-  const barW = Math.max(20, Math.min(48, Math.floor(300 / data.length)));
-  const gap = 8;
-  const totalW = data.length * (barW + gap) - gap;
+  const H = 140;
+  const barW = 36;
+  const gap = 12;
+  const padL = 4;
+  const totalW = data.length * (barW + gap) - gap + padL * 2;
 
   if (data.length === 0) return <div className="flex h-40 items-center justify-center text-sm text-slate-400">—</div>;
 
   return (
-    <div className="overflow-x-auto">
-      <svg viewBox={`0 0 ${totalW + 2} ${h + 36}`} className="mx-auto block" style={{ width: Math.max(300, totalW + 20), height: h + 50 }}>
-        {/* grid lines */}
+    <div className="w-full overflow-x-auto">
+      <svg
+        viewBox={`0 0 ${totalW} ${H + 44}`}
+        preserveAspectRatio="xMidYMid meet"
+        className="block"
+        style={{ minWidth: Math.min(totalW, 320), width: '100%', maxHeight: 220 }}
+      >
         {[0, 0.25, 0.5, 0.75, 1].map((r) => {
-          const y = h - r * h;
-          return <line key={r} x1="0" y1={y} x2={totalW + 2} y2={y} stroke="#e2e8f0" strokeWidth="1" />;
+          const y = H - r * H;
+          return <line key={r} x1={padL} y1={y} x2={totalW - padL} y2={y} stroke="#e2e8f0" strokeWidth="1" />;
         })}
         {data.map((d, i) => {
-          const barH = maxVal > 0 ? Math.max(2, (d.value / maxVal) * h) : 2;
-          const x = i * (barW + gap);
-          const y = h - barH;
+          const barH = maxVal > 0 ? Math.max(2, (d.value / maxVal) * H) : 2;
+          const x = padL + i * (barW + gap);
+          const y = H - barH;
+          const lbl = d.label.length > 8 ? d.label.slice(0, 7) + '…' : d.label;
+          const val = valueLabel(d.value);
           return (
             <g key={i}>
-              <rect x={x} y={y} width={barW} height={barH} rx="4" fill={color} className="opacity-80" />
-              <text x={x + barW / 2} y={h + 14} textAnchor="middle" fontSize="10" fill="#64748b"
-                style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {d.label.length > 7 ? d.label.slice(0, 6) + '…' : d.label}
-              </text>
-              <text x={x + barW / 2} y={y - 4} textAnchor="middle" fontSize="10" fontWeight="bold" fill="#1e293b">
-                {valueLabel(d.value)}
+              <rect x={x} y={y} width={barW} height={barH} rx="4" fill={color} opacity="0.85" />
+              <text x={x + barW / 2} y={H + 16} textAnchor="middle" fontSize="9" fill="#64748b">{lbl}</text>
+              <text x={x + barW / 2} y={Math.max(y - 4, 10)} textAnchor="middle" fontSize="9" fontWeight="bold" fill="#1e293b">
+                {val}
               </text>
             </g>
           );
@@ -59,48 +63,63 @@ function HBarChart({
   color: string;
   valueLabel: (v: number) => string;
 }) {
-  const rowH = 32;
-  const labelW = 90;
-  const chartW = 240;
-  const totalH = data.length * rowH;
+  const rowH = 30;
+  const labelW = 80;
+  const chartW = 200;
+  const valW = 55;
+  const totalW = labelW + chartW + valW;
+  const totalH = data.length * rowH + 4;
 
   if (data.length === 0) return <div className="flex h-40 items-center justify-center text-sm text-slate-400">—</div>;
 
   return (
-    <svg viewBox={`0 0 ${labelW + chartW + 60} ${totalH}`} className="w-full" style={{ maxWidth: 500 }}>
-      {data.map((d, i) => {
-        const y = i * rowH + 4;
-        const barW = maxVal > 0 ? Math.max(2, (d.value / maxVal) * chartW) : 2;
-        return (
-          <g key={i}>
-            <text x={labelW - 6} y={y + 14} textAnchor="end" fontSize="11" fill="#475569">{d.label.length > 12 ? d.label.slice(0, 11) + '…' : d.label}</text>
-            <rect x={labelW} y={y + 2} width={barW} height={18} rx="4" fill={color} className="opacity-80" />
-            <text x={labelW + barW + 5} y={y + 14} fontSize="11" fontWeight="bold" fill="#1e293b">{valueLabel(d.value)}</text>
-          </g>
-        );
-      })}
-    </svg>
+    <div className="w-full overflow-x-auto">
+      <svg viewBox={`0 0 ${totalW} ${totalH}`} preserveAspectRatio="xMinYMid meet" className="w-full" style={{ maxWidth: 480, minWidth: 240 }}>
+        {data.map((d, i) => {
+          const y = i * rowH + 4;
+          const barW = maxVal > 0 ? Math.max(2, (d.value / maxVal) * chartW) : 2;
+          const lbl = d.label.length > 11 ? d.label.slice(0, 10) + '…' : d.label;
+          return (
+            <g key={i}>
+              <text x={labelW - 6} y={y + 13} textAnchor="end" fontSize="10" fill="#475569">{lbl}</text>
+              <rect x={labelW} y={y + 2} width={barW} height={16} rx="3" fill={color} opacity="0.82" />
+              <text x={labelW + barW + 5} y={y + 13} fontSize="10" fontWeight="bold" fill="#1e293b">{valueLabel(d.value)}</text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
   );
 }
 
 function MiniLineChart({ data, color }: { data: number[]; color: string }) {
   if (data.length < 2) return null;
   const max = Math.max(...data, 0.01);
-  const W = 300, H = 70;
+  const W = 320, H = 72, padX = 6, padY = 8;
   const pts = data.map((v, i) => {
-    const x = (i / (data.length - 1)) * W;
-    const y = H - (v / max) * H;
+    const x = padX + (i / (data.length - 1)) * (W - padX * 2);
+    const y = padY + (1 - v / max) * (H - padY * 2);
     return `${x},${y}`;
   });
   return (
-    <svg viewBox={`0 0 ${W} ${H + 4}`} className="w-full" style={{ maxWidth: 400 }}>
-      <polyline points={pts.join(' ')} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-      {data.map((v, i) => {
-        const x = (i / (data.length - 1)) * W;
-        const y = H - (v / max) * H;
-        return <circle key={i} cx={x} cy={y} r="3.5" fill={color} />;
-      })}
-    </svg>
+    <div className="w-full overflow-hidden">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" className="w-full" style={{ maxHeight: 100 }}>
+        {/* fill area under line */}
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity="0.18" />
+            <stop offset="100%" stopColor={color} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <polygon points={`${pts[0].split(',')[0]},${H} ${pts.join(' ')} ${pts[pts.length - 1].split(',')[0]},${H}`} fill="url(#lg)" />
+        <polyline points={pts.join(' ')} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        {data.map((v, i) => {
+          const x = padX + (i / (data.length - 1)) * (W - padX * 2);
+          const y = padY + (1 - v / max) * (H - padY * 2);
+          return <circle key={i} cx={x} cy={y} r="3" fill={color} />;
+        })}
+      </svg>
+    </div>
   );
 }
 
@@ -282,7 +301,7 @@ function ReportCharts({
       {/* Bazar breakdown */}
       {bazarByCategory.length > 0 && (
         <Section title={t('ক্যাটাগরি অনুযায়ী বাজার', 'Bazar by category')}>
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid gap-6 grid-cols-1 md:grid-cols-2">
             <div>
               <HBarChart data={bazarByCategory} maxVal={maxBazar} color="#2563eb" valueLabel={(v) => `৳${v.toFixed(0)}`} />
             </div>
