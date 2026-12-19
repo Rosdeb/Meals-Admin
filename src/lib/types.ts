@@ -14,6 +14,9 @@ export interface MessSettings {
   rateMode: RateMode;
   fixedRate: number;
   guestMealWeight: number;
+  defaultBreakfast: number;
+  defaultLunch: number;
+  defaultDinner: number;
 }
 export interface Mess {
   id: string;

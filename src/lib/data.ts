@@ -16,6 +16,9 @@ export const mapMess = (j: any): Mess => ({
     rateMode: j.settings?.rateMode === 'fixed' ? 'fixed' : 'calculated',
     fixedRate: Number(j.settings?.fixedRate ?? 50),
     guestMealWeight: Number(j.settings?.guestMealWeight ?? 1),
+    defaultBreakfast: Number(j.settings?.defaultBreakfast ?? 0),
+    defaultLunch: Number(j.settings?.defaultLunch ?? 1),
+    defaultDinner: Number(j.settings?.defaultDinner ?? 1),
   },
 });
 export const mapRoom = (j: any): Room => ({ id: j.id, name: j.name ?? '', rent: taka(j.rentPaisa), capacity: j.capacity ?? 1 });

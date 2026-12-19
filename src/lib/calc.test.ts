@@ -5,7 +5,13 @@ import type { Member } from './types';
 const mk = (id: string, role: Member['role'] = 'MEMBER'): Member => ({
   id, userId: id, name: id, email: '', phone: '', role, roomId: null, joinDate: '2026-01-01', leaveDate: null, isActive: true,
 });
-const mess = { id: 'm', name: 'M', address: '', settings: { rateMode: 'calculated' as const, fixedRate: 50, guestMealWeight: 1 } };
+const mess = {
+  id: 'm', name: 'M', address: '',
+  settings: {
+    rateMode: 'calculated' as const, fixedRate: 50, guestMealWeight: 1,
+    defaultBreakfast: 0, defaultLunch: 1, defaultDinner: 1,
+  },
+};
 const meal = (memberId: string, v: number) => ({ memberId, date: '2026-12-01', breakfast: v, lunch: v, dinner: v, guest: 0, locked: false });
 
 describe('calculateMonth', () => {
