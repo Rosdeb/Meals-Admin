@@ -8,6 +8,9 @@ export function useErrorText() {
   const { t } = useI18n();
   return (e: unknown): string => {
     if (e instanceof ApiError) {
+      if (e.code === 'MONTH_CLOSED') return t('এই মাস ক্লোজ করা হয়েছে — পরিবর্তন করতে আগে মাসটি আবার খুলুন।', 'This month is closed. Re-open it before making changes.');
+      if (e.code === 'ALREADY_CLOSED') return t('এই মাস আগেই ক্লোজ করা হয়েছে।', 'This month is already closed.');
+      if (e.code === 'LATER_MONTH_CLOSED' || e.code === 'CANNOT_CLOSE' || e.code === 'NOT_CLOSED') return e.message;
       if (e.status === 0) return t('সংযোগ ব্যর্থ হয়েছে, ইন্টারনেট চেক করে আবার চেষ্টা করুন', 'Connection failed. Check your internet and try again.');
       if (e.status === 401) return t('সেশন শেষ হয়েছে, আবার লগইন করুন', 'Session expired. Please sign in again.');
       if (e.status === 403) return t('এই কাজের অনুমতি আপনার নেই', 'You do not have permission for this.');
@@ -154,4 +157,92 @@ export function useAction() {
       return false;
     }
   }, [toast, errText]);
+}
+
+/** Right-side slide-over panel. Animates in on mount; Esc / backdrop click closes. */
+export function Drawer({ title, subtitle, onClose, actions, footer, children, width = 'sm:max-w-md' }: {
+  title: ReactNode; subtitle?: ReactNode; onClose: () => void; actions?: ReactNode; footer?: ReactNode; children: ReactNode; width?: string;
+}) {
+  const [shown, setShown] = useState(false);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  const close = useCallback(() => { setShown(false); setTimeout(() => closeRef.current(), 200); }, []);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setShown(true));
+    const h = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    window.addEventListener('keydown', h);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { cancelAnimationFrame(id); window.removeEventListener('keydown', h); document.body.style.overflow = prev; };
+  }, [close]);
+  return (
+    <div className="no-print fixed inset-0 z-50">
+      <div className={`absolute inset-0 bg-slate-900/40 backdrop-blur-[2px] transition-opacity duration-200 ${shown ? 'opacity-100' : 'opacity-0'}`} onClick={close} />
+      <aside role="dialog" aria-modal="true"
+        className={`absolute inset-y-0 right-0 flex w-full flex-col bg-white shadow-2xl transition-transform duration-200 ease-out ${width} ${shown ? 'translate-x-0' : 'translate-x-full'}`}>
+        <header className="flex items-start gap-3 border-b border-slate-100 px-5 py-4">
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-lg font-extrabold">{title}</h2>
+            {subtitle && <div className="mt-0.5 text-xs text-slate-500">{subtitle}</div>}
+          </div>
+          {actions}
+          <button aria-label="close" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" onClick={close}><Icon name="close" className="h-5 w-5" /></button>
+        </header>
+        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        {footer && <footer className="border-t border-slate-100 px-5 py-3">{footer}</footer>}
+      </aside>
+    </div>
+  );
+}
+
+// ── shared stat card / segmented toggle (Reports, Statements, Meal calendar) ──
+export type Tone = 'brand' | 'blue' | 'purple' | 'amber' | 'pink' | 'teal' | 'green' | 'red';
+const TONE_CHIP: Record<Tone, string> = {
+  brand: 'bg-brand-light text-brand-dark', blue: 'bg-blue-50 text-blue-600', purple: 'bg-purple-50 text-purple-600',
+  amber: 'bg-amber-50 text-amber-600', pink: 'bg-pink-50 text-pink-600', teal: 'bg-teal-50 text-teal-600',
+  green: 'bg-emerald-50 text-emerald-600', red: 'bg-red-50 text-red-600',
+};
+
+export function StatCard({ icon, label, value, sub, tone = 'brand', compact }: {
+  icon: IconName; label: string; value: string; sub?: string; tone?: Tone; compact?: boolean;
+}) {
+  const valueColor = tone === 'red' ? 'text-red-600' : tone === 'green' ? 'text-emerald-700' : 'text-slate-900';
+  return (
+    <div className={`card flex h-full items-center gap-3 ${compact ? '!p-3' : ''}`}>
+      <div className={`grid shrink-0 place-items-center rounded-xl ${compact ? 'h-9 w-9' : 'h-10 w-10'} ${TONE_CHIP[tone]}`}>
+        <Icon name={icon} className={compact ? 'h-[18px] w-[18px]' : 'h-5 w-5'} />
+      </div>
+      <div className="min-w-0">
+        <p className="truncate text-xs font-semibold text-slate-500">{label}</p>
+        <p className={`truncate font-extrabold leading-tight ${compact ? 'text-lg' : 'mt-0.5 text-xl'} ${valueColor}`}>{value}</p>
+        {sub && <p className="truncate text-[11px] text-slate-400">{sub}</p>}
+      </div>
+    </div>
+  );
+}
+
+export function Segmented<K extends string>({ options, value, onChange }: { options: { id: K; label: string }[]; value: K; onChange: (k: K) => void }) {
+  return (
+    <div className="inline-flex rounded-lg bg-slate-100 p-0.5">
+      {options.map((o) => (
+        <button key={o.id} onClick={() => onChange(o.id)}
+          className={`rounded-md px-2.5 py-1 text-xs font-bold transition ${value === o.id ? 'bg-white text-brand-dark shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Shown on pages whose data belongs to a closed (locked) month. */
+export function ClosedMonthNotice({ closed }: { closed: boolean }) {
+  const { t } = useI18n();
+  if (!closed) return null;
+  return (
+    <div className="mb-4 flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-2.5 text-sm font-medium text-amber-800">
+      <Icon name="lock" className="h-4 w-4 shrink-0" />
+      {t('এই মাস ক্লোজ করা হয়েছে — কিছু যোগ, এডিট বা মুছতে হলে স্টেটমেন্ট পেজ থেকে মাসটি আবার খুলুন।',
+        'This month is closed. To add, edit or delete anything, re-open it from the Statements page.')}
+    </div>
+  );
 }

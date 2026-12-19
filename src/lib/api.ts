@@ -14,9 +14,12 @@ export const SESSION_EXPIRED = 'ma:session-expired';
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** Machine-readable reason from the API body, e.g. MONTH_CLOSED. */
+  code?: string;
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -84,7 +87,7 @@ async function request<T>(method: string, path: string, body?: unknown, query?: 
   const text = await res.text();
   let data: any = null;
   try { data = text ? JSON.parse(text) : null; } catch { /* non-JSON body */ }
-  if (!res.ok) throw new ApiError(res.status, messageFrom(data, res.status));
+  if (!res.ok) throw new ApiError(res.status, messageFrom(data, res.status), typeof data?.code === 'string' ? data.code : undefined);
   return data as T;
 }
 

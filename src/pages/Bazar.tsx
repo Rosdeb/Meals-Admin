@@ -6,7 +6,7 @@ import { CATEGORY_BN, useI18n } from '../lib/i18n';
 import { CATEGORIES, type Bazar, type Category } from '../lib/types';
 import { useMonthData } from '../state/month';
 import { useSession } from '../state/session';
-import { Async, Chip, Field, Modal, useAction, useConfirm, useToast } from '../components/ui';
+import { Async, Chip, Field, Modal, useAction, useConfirm, useToast, ClosedMonthNotice } from '../components/ui';
 import { Tabs, useTab } from '../components/Tabs';
 import { Icon } from '../components/Icon';
 
@@ -22,6 +22,7 @@ export default function BazarPage() {
   const confirm = useConfirm();
   const run = useAction();
   const m = useMonthData();
+  const monthClosed = !!m.data?.closings.some((c) => c.month === m.month);
   const [tab, setTab] = useTab(['pending', 'all'], 'all');
   const [adding, setAdding] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -52,8 +53,9 @@ export default function BazarPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-extrabold">{t('বাজার', 'Bazar')}</h1>
-        <button className="btn-primary" disabled={!m.data} onClick={() => setAdding(true)}><Icon name="plus" className="h-4 w-4" />{t('বাজার যোগ', 'Add bazar')}</button>
+        <button className="btn-primary" disabled={!m.data || monthClosed} onClick={() => setAdding(true)}><Icon name="plus" className="h-4 w-4" />{t('বাজার যোগ', 'Add bazar')}</button>
       </div>
+      <ClosedMonthNotice closed={monthClosed} />
       <Tabs active={tab} onChange={setTab} tabs={[
         { id: 'pending', label: <>{t('অনুমোদন', 'Approvals')}{pending.length > 0 && <span className="ml-1.5"><Chip color="amber">{num(pending.length)}</Chip></span>}</> },
         { id: 'all', label: t('সব বাজার', 'All bazar') },

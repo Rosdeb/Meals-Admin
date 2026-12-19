@@ -151,7 +151,7 @@ export default function Layout() {
             </div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl p-4 sm:p-6"><Outlet /></main>
+        <main className="mx-auto w-full max-w-screen-2xl p-4 sm:p-6 lg:px-8"><Outlet /></main>
       </div>
     </div>
   );

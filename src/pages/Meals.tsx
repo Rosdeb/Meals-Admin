@@ -4,8 +4,6 @@ import { http } from '../lib/api';
 import { loadPendingRequests } from '../lib/data';
 import { shiftDay, todayStr } from '../lib/dates';
 import { useI18n } from '../lib/i18n';
-import { currentMonth, shiftMonth } from '../lib/dates';
-import { monthLabel } from '../lib/i18n';
 import type { MealEntry, MealRequest, Member } from '../lib/types';
 import { useMonthData } from '../state/month';
 import { useSession } from '../state/session';
@@ -13,6 +11,7 @@ import { Async, Chip, useAction, useConfirm, useToast } from '../components/ui';
 // useConfirm still used in Requests component
 import { Tabs, useTab } from '../components/Tabs';
 import { Icon } from '../components/Icon';
+import MealCalendar from './MealCalendar';
 
 const half = (v: number) => Math.min(4, Math.max(0, Math.round(v * 2)));
 const step = (v: number, dir: 1 | -1) => Math.min(2, Math.max(0, Math.round((v + dir * 0.5) * 2) / 2));
@@ -42,7 +41,7 @@ export default function Meals() {
 
 function EditMeals({ initialDate }: { initialDate: string }) {
   const { t, num } = useI18n();
-  const { messId } = useSession();
+  const { messId, mess } = useSession();
   const run = useAction();
   const toast = useToast();
   const [date, setDate] = useState(initialDate);
@@ -83,6 +82,17 @@ function EditMeals({ initialDate }: { initialDate: string }) {
     setEdits(next);
   };
 
+  const applyDefaults = () => {
+    if (!canEdit) return;
+    const s = mess?.settings;
+    const db = s?.defaultBreakfast ?? 0;
+    const dl = s?.defaultLunch ?? 1;
+    const dd = s?.defaultDinner ?? 1;
+    const next: Record<string, MealEntry> = {};
+    active.forEach((mem) => { next[mem.id] = { ...savedEntry(mem), breakfast: db, lunch: dl, dinner: dd }; });
+    setEdits(next);
+  };
+
   const save = async () => {
     if (!hasEdits || busy) return;
     const entries = Object.values(edits);
@@ -117,6 +127,9 @@ function EditMeals({ initialDate }: { initialDate: string }) {
         <button className="btn-outline px-2.5" disabled={date >= todayStr()} onClick={() => changeDate(shiftDay(date, 1))}>›</button>
         {isToday && <Chip color="green">{t('আজ', 'Today')}</Chip>}
         <div className="ml-auto flex gap-1.5">
+          <button className="btn-outline text-xs !border-brand/40 !text-brand" disabled={!canEdit || active.length === 0} onClick={applyDefaults} title={t('সেটিংস-এর ডিফল্ট মিল সব সদস্যে লাগাও', 'Apply mess default meals to all members')}>
+            <Icon name="bolt" className="h-3.5 w-3.5" />{t('ডিফল্ট', 'Defaults')}
+          </button>
           <button className="btn-outline text-xs" disabled={!canEdit || active.length === 0} onClick={() => setAll(1)}>
             <Icon name="bolt" className="h-3.5 w-3.5" />{t('সব → ১', 'All 1')}
           </button>
@@ -190,158 +203,6 @@ function EditMeals({ initialDate }: { initialDate: string }) {
           </div>
         )}
         {!hasEdits && <p className="mt-3 text-xs text-slate-400">{t('+ বা − চাপুন, তারপর "সেভ করুন"।', 'Press + or − to change, then "Save".')}</p>}
-      </Async>
-    </div>
-  );
-}
-
-function MealCalendar({ onDayClick }: { onDayClick: (date: string) => void }) {
-  const { t, lang, num } = useI18n();
-  useSession();
-  const today = todayStr();
-  const [month, setMonth] = useState(today.slice(0, 7));
-  const m = useMonthData(month);
-
-  const year = parseInt(month.slice(0, 4));
-  const mo = parseInt(month.slice(5, 7));
-  const daysInMonth = new Date(year, mo, 0).getDate();
-  const firstDayOfWeek = new Date(year, mo - 1, 1).getDay();
-
-  const dayLabels = lang === 'bn'
-    ? ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহ', 'শুক্র', 'শনি']
-    : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-  const mealsForDay = (dateStr: string) => {
-    const entries = m.data?.meals.filter((e) => e.date === dateStr) ?? [];
-    const b = entries.reduce((s, e) => s + e.breakfast, 0);
-    const l = entries.reduce((s, e) => s + e.lunch, 0);
-    const d = entries.reduce((s, e) => s + e.dinner, 0);
-    return { b, l, d, total: b + l + d };
-  };
-
-  const cells: (number | null)[] = [
-    ...Array(firstDayOfWeek).fill(null),
-    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
-  ];
-  while (cells.length % 7 !== 0) cells.push(null);
-
-  const activeCount = m.data?.members.filter((x) => x.isActive).length ?? 0;
-  const isClosed = !!m.data?.closings.some((c) => c.month === month);
-
-  // intensity: 0=none, 1=low, 2=mid, 3=full
-  const intensity = (total: number) => {
-    if (total === 0 || activeCount === 0) return 0;
-    const ratio = total / (activeCount * 3);
-    if (ratio >= 0.85) return 3;
-    if (ratio >= 0.5) return 2;
-    return 1;
-  };
-  const cellStyle = (lvl: number, isToday: boolean, isFuture: boolean) => {
-    if (isFuture) return 'bg-slate-50 border-slate-100 opacity-50 cursor-default';
-    if (isToday && lvl === 0) return 'bg-white border-brand ring-2 ring-brand/30 hover:bg-brand/5';
-    if (isToday) return 'border-brand ring-2 ring-brand/30';
-    if (lvl === 3) return 'bg-emerald-50 border-emerald-200 hover:bg-emerald-100';
-    if (lvl === 2) return 'bg-sky-50 border-sky-200 hover:bg-sky-100';
-    if (lvl === 1) return 'bg-amber-50 border-amber-200 hover:bg-amber-100';
-    return 'bg-white border-slate-200 hover:bg-slate-50 hover:border-slate-300';
-  };
-
-  return (
-    <div className="card !p-0 overflow-hidden">
-      {/* header */}
-      <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
-        <div className="flex items-center gap-1">
-          <button className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 transition" onClick={() => setMonth(shiftMonth(month, -1))}>
-            <Icon name="chevron-left" className="h-4 w-4" />
-          </button>
-          <span className="min-w-[8rem] text-center text-sm font-extrabold text-slate-800">{monthLabel(month, lang)}</span>
-          <button className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 transition disabled:opacity-30" disabled={month >= currentMonth()} onClick={() => setMonth(shiftMonth(month, 1))}>
-            <Icon name="chevron-right" className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="flex items-center gap-3 text-[11px] text-slate-400">
-          <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-400"></span>{t('পূর্ণ', 'Full')}</span>
-          <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-sky-400"></span>{t('আংশিক', 'Half')}</span>
-          <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-amber-400"></span>{t('কম', 'Low')}</span>
-          {isClosed && <span className="flex items-center gap-1 text-amber-600"><Icon name="lock" className="h-3 w-3" />{t('ক্লোজড', 'Closed')}</span>}
-        </div>
-      </div>
-
-      <Async loading={m.isLoading} error={m.error} onRetry={() => m.refetch()}>
-        <div className="p-4">
-          {/* day-of-week header */}
-          <div className="mb-1 grid grid-cols-7 gap-[3px]">
-            {dayLabels.map((d) => (
-              <div key={d} className="py-1.5 text-center text-[11px] font-bold uppercase tracking-wide text-slate-400">{d}</div>
-            ))}
-          </div>
-
-          {/* calendar grid */}
-          <div className="grid grid-cols-7 gap-[3px]">
-            {cells.map((day, i) => {
-              if (!day) return <div key={`e${i}`} style={{ height: 60 }} />;
-              const dateStr = `${month}-${String(day).padStart(2, '0')}`;
-              const isFuture = dateStr > today;
-              const isToday = dateStr === today;
-              const { b, l, d, total } = mealsForDay(dateStr);
-              const lvl = intensity(total);
-
-              return (
-                <button
-                  key={day}
-                  disabled={isFuture}
-                  onClick={() => onDayClick(dateStr)}
-                  className={`group flex flex-col rounded-lg border p-1 transition ${cellStyle(lvl, isToday, isFuture)}`}
-                  style={{ height: 60 }}
-                >
-                  {/* day number */}
-                  <span className={`mb-0.5 flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold leading-none
-                    ${isToday ? 'bg-brand text-white' : 'text-slate-600'}`}>
-                    {day}
-                  </span>
-
-                  {/* meal bars */}
-                  {total > 0 ? (
-                    <div className="mt-auto w-full space-y-0.5">
-                      {/* B row */}
-                      <div className="flex items-center gap-1">
-                        <span className="w-3 text-[9px] font-bold text-orange-400 leading-none">B</span>
-                        <div className="h-1 flex-1 overflow-hidden rounded-full bg-black/8">
-                          <div className="h-full rounded-full bg-orange-400" style={{ width: `${Math.min(100, (b / (activeCount || 1)) * 100)}%` }} />
-                        </div>
-                        <span className="w-4 text-right text-[9px] font-bold text-slate-500 tabular-nums">{num(b)}</span>
-                      </div>
-                      {/* L row */}
-                      <div className="flex items-center gap-1">
-                        <span className="w-3 text-[9px] font-bold text-sky-500 leading-none">L</span>
-                        <div className="h-1 flex-1 overflow-hidden rounded-full bg-black/8">
-                          <div className="h-full rounded-full bg-sky-400" style={{ width: `${Math.min(100, (l / (activeCount || 1)) * 100)}%` }} />
-                        </div>
-                        <span className="w-4 text-right text-[9px] font-bold text-slate-500 tabular-nums">{num(l)}</span>
-                      </div>
-                      {/* D row */}
-                      <div className="flex items-center gap-1">
-                        <span className="w-3 text-[9px] font-bold text-purple-500 leading-none">D</span>
-                        <div className="h-1 flex-1 overflow-hidden rounded-full bg-black/8">
-                          <div className="h-full rounded-full bg-purple-400" style={{ width: `${Math.min(100, (d / (activeCount || 1)) * 100)}%` }} />
-                        </div>
-                        <span className="w-4 text-right text-[9px] font-bold text-slate-500 tabular-nums">{num(d)}</span>
-                      </div>
-                    </div>
-                  ) : !isFuture ? (
-                    <span className="mt-auto text-center text-[10px] text-slate-300">—</span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* footer legend */}
-          <p className="mt-3 text-center text-[11px] text-slate-400">
-            {t('দিনে ক্লিক করলে সেই দিনের মিল এডিট করা যাবে', 'Click any day to edit its meals')}
-            {' · '}B = {t('সকাল', 'Breakfast')} · L = {t('দুপুর', 'Lunch')} · D = {t('রাত', 'Dinner')}
-          </p>
-        </div>
       </Async>
     </div>
   );

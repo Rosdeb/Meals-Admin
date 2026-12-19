@@ -6,7 +6,7 @@ import { useI18n, monthLabel } from '../lib/i18n';
 import type { Deposit, Member } from '../lib/types';
 import { useMonthData } from '../state/month';
 import { useSession } from '../state/session';
-import { Async, Chip, Field, Modal, useAction, useConfirm, useToast } from '../components/ui';
+import { Async, Chip, Field, Modal, useAction, useConfirm, useToast, ClosedMonthNotice } from '../components/ui';
 import { Tabs, useTab } from '../components/Tabs';
 import { Icon } from '../components/Icon';
 
@@ -99,6 +99,7 @@ export default function Money() {
   const confirm = useConfirm();
   const run = useAction();
   const m = useMonthData();
+  const monthClosed = !!m.data?.closings.some((c) => c.month === m.month);
   const [tab, setTab] = useTab(['pending', 'all'], 'all');
   const [adding, setAdding] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -144,8 +145,9 @@ export default function Money() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-extrabold">{t('টাকা', 'Money')}</h1>
-        <button className="btn-primary" disabled={!m.data} onClick={() => setAdding(true)}><Icon name="plus-minus" className="h-4 w-4" />{t('জমা / কর্তন', 'Add / deduct')}</button>
+        <button className="btn-primary" disabled={!m.data || monthClosed} onClick={() => setAdding(true)}><Icon name="plus-minus" className="h-4 w-4" />{t('জমা / কর্তন', 'Add / deduct')}</button>
       </div>
+      <ClosedMonthNotice closed={monthClosed} />
 
       <Async loading={m.isLoading} error={m.error} onRetry={() => m.refetch()}>
         <FundCard />

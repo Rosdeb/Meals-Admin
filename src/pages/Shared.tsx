@@ -5,7 +5,7 @@ import { useI18n } from '../lib/i18n';
 import type { Member, Shared } from '../lib/types';
 import { useMonthData } from '../state/month';
 import { useSession } from '../state/session';
-import { Async, Field, Modal, useAction, useConfirm, useToast } from '../components/ui';
+import { Async, Field, Modal, useAction, useConfirm, useToast, ClosedMonthNotice } from '../components/ui';
 import { Icon } from '../components/Icon';
 
 const SPLIT_RULES = [
@@ -19,6 +19,7 @@ export default function SharedPage() {
   const { t, money } = useI18n();
   const { messId } = useSession();
   const m = useMonthData();
+  const monthClosed = !!m.data?.closings.some((c) => c.month === m.month);
   const confirm = useConfirm();
   const run = useAction();
   const [form, setForm] = useState<Shared | null | 'new'>(null);
@@ -52,11 +53,12 @@ export default function SharedPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-extrabold">{t('শেয়ার্ড খরচ', 'Shared expenses')}</h1>
-        <button className="btn-primary" disabled={!m.data} onClick={() => setForm('new')}>
+        <button className="btn-primary" disabled={!m.data || monthClosed} onClick={() => setForm('new')}>
           <Icon name="plus" className="h-4 w-4" />
           {t('খরচ যোগ করুন', 'Add expense')}
         </button>
       </div>
+      <ClosedMonthNotice closed={monthClosed} />
 
       <Async loading={m.isLoading} error={m.error} onRetry={() => m.refetch()}>
         {m.data && (
