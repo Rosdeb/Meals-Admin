@@ -114,7 +114,7 @@ function EditMeals({ initialDate }: { initialDate: string }) {
   const discard = () => { setEdits({}); toast(t('পরিবর্তন বাতিল', 'Changes discarded'), 'ok'); };
 
   const slotKeys: ('breakfast' | 'lunch' | 'dinner')[] = ['breakfast', 'lunch', 'dinner'];
-  const slotLabels = [t('সকাল', 'B'), t('দুপুর', 'L'), t('রাত', 'D')];
+  const slotLabels = [t('সকাল', 'M'), t('দুপুর', 'L'), t('রাত', 'D')];
   const slotColors = ['text-orange-500', 'text-blue-500', 'text-purple-500'];
   const valColor = (v: number) => v === 0 ? 'text-slate-300' : v === 0.5 ? 'text-amber-500' : v >= 1 ? 'text-emerald-600' : 'text-slate-700';
 
@@ -222,7 +222,7 @@ function Requests() {
     if (approve && r.date > todayStr()) return toast(t('আগামী দিনের মিল যোগ বা পরিবর্তন করা যাবে না।', 'Future meals cannot be added or changed.'), 'err');
     const ok = await confirm({
       title: approve ? t('অনুরোধ অনুমোদন করবেন?', 'Approve this request?') : t('অনুরোধ বাতিল করবেন?', 'Reject this request?'),
-      message: `${r.memberName} — ${d(r.date)}: ${t('সকাল', 'B')} ${num(r.breakfast)}, ${t('দুপুর', 'L')} ${num(r.lunch)}, ${t('রাত', 'D')} ${num(r.dinner)}`,
+      message: `${r.memberName} — ${d(r.date)}: ${t('সকাল', 'M')} ${num(r.breakfast)}, ${t('দুপুর', 'L')} ${num(r.lunch)}, ${t('রাত', 'D')} ${num(r.dinner)}`,
       danger: !approve,
     });
     if (!ok) return;

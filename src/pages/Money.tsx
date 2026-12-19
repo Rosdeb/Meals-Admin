@@ -7,13 +7,13 @@ import type { Deposit, Member } from '../lib/types';
 import { useMonthData } from '../state/month';
 import { useSession } from '../state/session';
 import { Async, Chip, Field, Modal, useAction, useConfirm, useToast, ClosedMonthNotice } from '../components/ui';
-import { Tabs, useTab } from '../components/Tabs';
+import { useTab } from '../components/Tabs';
 import { Icon } from '../components/Icon';
 
 const METHODS = ['Cash', 'bKash', 'Nagad', 'Rocket', 'Bank'];
 
 function FundCard() {
-  const { t, money, lang } = useI18n();
+  const { t, money, lang, num } = useI18n();
   const m = useMonthData();
   const s = m.summary;
   const d = m.data;
@@ -32,64 +32,101 @@ function FundCard() {
   const statRows = [...s.statements].sort((a, b) => a.netBalance - b.netBalance);
 
   return (
-    <div className="mb-5 overflow-hidden rounded-2xl shadow-lg" style={{ background: 'linear-gradient(135deg, #6fa764 0%, #5d9253 50%, #4c8541 100%)' }}>
-      {/* decorative circles */}
-      <div className="relative">
-        <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full opacity-20" style={{ background: 'rgba(255,255,255,0.3)' }} />
-        <div className="pointer-events-none absolute -bottom-8 -left-8 h-28 w-28 rounded-full opacity-15" style={{ background: 'rgba(255,255,255,0.2)' }} />
-      </div>
-
-      <div className="relative px-5 py-4">
-        {/* header */}
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-base font-bold text-white">{d.mess.name}</p>
-            <p className="text-xs text-white/70">{t('মেস তহবিল ও ব্যালেন্স', 'Mess fund & balance')}</p>
-          </div>
-          <span className="text-sm font-bold text-white/90">{monthLabel(m.month, lang)}</span>
-        </div>
-
-        {/* main balance */}
-        <div className="mt-3 flex items-center gap-3">
-          <span className="text-4xl font-extrabold tracking-tight text-white">
-            ৳{Math.abs(cashInHand).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-          </span>
-          <span className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold ${isSurplus ? 'bg-emerald-800/40 text-emerald-200 border border-emerald-400/50' : 'bg-red-800/40 text-red-200 border border-red-400/50'}`}>
-            {isSurplus ? '↓' : '↑'} {isSurplus ? t('উদ্বৃত্ত ফান্ড', 'Surplus fund') : t('ঘাটতি ফান্ড', 'Deficit fund')}
-          </span>
-        </div>
-
-        {/* 3-col summary */}
-        <div className="mt-3 grid grid-cols-3 divide-x divide-white/20 border-t border-white/20 pt-3">
-          {[
-            { label: t('মোট জমা', 'Total deposits'), value: money(totalDepositsIn) },
-            { label: t('বাজার খরচ', 'Bazar cost'), value: money(totalBazar) },
-            { label: t('অন্যান্য খরচ', 'Other costs'), value: money(totalShared) },
-          ].map((col) => (
-            <div key={col.label} className="px-3 text-center first:pl-0 last:pr-0">
-              <p className="text-[11px] text-white/70">{col.label}</p>
-              <p className="mt-0.5 text-sm font-bold text-white">{col.value}</p>
+    <>
+      <div className="mb-5 w-full">
+        <div className="relative isolate flex min-h-[330px] flex-col justify-between gap-5 overflow-hidden rounded-[26px] border border-brand-dark bg-brand-dark p-5 text-white shadow-xl shadow-brand-dark/20 sm:min-h-[350px] sm:p-6">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-20 -z-10 h-64 w-64 rounded-full border border-white/[0.08]" />
+          <div aria-hidden="true" className="pointer-events-none absolute -right-2 -top-10 -z-10 h-44 w-44 rounded-full border border-white/[0.06]" />
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10">
+                <Icon name="wallet" className="h-5 w-5 text-brand-light" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold sm:text-base">{d.mess.name}</p>
+                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/70">
+                  {t('মেস ফান্ড', 'Mess fund')}
+                </p>
+              </div>
             </div>
-          ))}
-        </div>
+            <div className="flex shrink-0 items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white/80">
+              <Icon name="calendar" className="h-3.5 w-3.5" />
+              {monthLabel(m.month, lang)}
+            </div>
+          </div>
 
-        {/* per-member balance mini list */}
-        {statRows.length > 0 && (
-          <div className="mt-3 space-y-1.5 border-t border-white/20 pt-3">
-            <p className="mb-2 text-xs font-semibold text-white/60">{t('সদস্যদের ব্যালেন্স', 'Member balances')}</p>
-            {statRows.map((r) => (
-              <div key={r.memberId} className="flex items-center justify-between">
-                <span className="text-sm text-white/90">{r.memberName}</span>
-                <span className={`text-sm font-bold ${r.netBalance >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>
-                  {r.netBalance >= 0 ? '+' : '−'}৳{Math.abs(r.netBalance).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-                  <span className="ml-1 text-[10px] font-normal opacity-80">{r.netBalance >= 0 ? t('পাবেন', 'gets') : t('দেবেন', 'owes')}</span>
-                </span>
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/70">
+              {t('বর্তমান ব্যালেন্স', 'Available balance')}
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2.5">
+              <p className="text-3xl font-extrabold tracking-tight sm:text-5xl">{money(Math.abs(cashInHand))}</p>
+              <span className={`rounded-full border px-2.5 py-1 text-[10px] font-bold sm:text-xs ${isSurplus ? 'border-emerald-300/30 bg-emerald-300/10 text-emerald-200' : 'border-rose-300/30 bg-rose-300/10 text-rose-200'}`}>
+                {isSurplus ? t('উদ্বৃত্ত', 'Surplus') : t('ঘাটতি', 'Deficit')}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 divide-x divide-white/15 border-t border-white/15 pt-4">
+            {[
+              { label: t('মোট জমা', 'Total deposits'), value: money(totalDepositsIn) },
+              { label: t('বাজার খরচ', 'Bazar costs'), value: money(totalBazar) },
+              { label: t('অন্যান্য খরচ', 'Other costs'), value: money(totalShared) },
+            ].map((item) => (
+              <div key={item.label} className="min-w-0 px-2 first:pl-0 last:pr-0 sm:px-4">
+                <p className="truncate text-[10px] font-medium text-white/70 sm:text-xs">{item.label}</p>
+                <p className="mt-1 truncate text-xs font-bold sm:text-sm">{item.value}</p>
               </div>
             ))}
           </div>
-        )}
+
+          <div className="flex items-end justify-between gap-4 border-t border-white/15 pt-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <div aria-hidden="true" className="relative h-9 w-12 shrink-0 overflow-hidden rounded-md border border-amber-100/70 bg-[#d6b455] shadow-inner">
+                <span className="absolute inset-x-0 top-1/2 border-t border-amber-800/40" />
+                <span className="absolute inset-y-0 left-1/2 border-l border-amber-800/40" />
+                <span className="absolute left-1/2 top-1/2 h-4 w-5 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-amber-800/40" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/60">{t('কার্ড হোল্ডার', 'Account holder')}</p>
+                <p className="truncate text-xs font-bold sm:text-sm">{d.mess.name}</p>
+              </div>
+            </div>
+            <p aria-label="Meals Kit" className="shrink-0 text-lg font-extrabold tracking-tight text-white sm:text-xl">Meals Kit</p>
+          </div>
+        </div>
       </div>
-    </div>
+
+      {statRows.length > 0 && (
+        <section className="mb-5 w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-5">
+            <div>
+              <h2 className="text-sm font-bold text-slate-800">{t('সদস্যদের ব্যালেন্স', 'Member balances')}</h2>
+              <p className="mt-0.5 text-xs text-slate-500">{t('এই মাসের হিসাব', 'This month’s summary')}</p>
+            </div>
+            <Chip color="blue">{num(statRows.length)} {t('জন সদস্য', 'members')}</Chip>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {statRows.map((r) => (
+              <div key={r.memberId} className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-light text-sm font-extrabold text-brand-dark ring-2 ring-white">
+                    {r.memberName.trim().charAt(0).toLocaleUpperCase() || '?'}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-700">{r.memberName}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">{r.netBalance >= 0 ? t('পাবেন', 'Gets back') : t('দেবেন', 'Owes')}</p>
+                  </div>
+                </div>
+                <p className={`shrink-0 text-sm font-bold ${r.netBalance >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                  {r.netBalance >= 0 ? '+' : '−'}{money(Math.abs(r.netBalance))}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -153,10 +190,62 @@ export default function Money() {
         <FundCard />
       </Async>
 
-      <Tabs active={tab} onChange={setTab} tabs={[
-        { id: 'pending', label: <>{t('নিশ্চিতকরণ', 'Confirmations')}{pending.length > 0 && <span className="ml-1.5"><Chip color="amber">{num(pending.length)}</Chip></span>}</> },
-        { id: 'all', label: t('সব জমা', 'All deposits') },
-      ]} />
+      <div
+        role="tablist"
+        aria-label={t('টাকার ট্যাব', 'Money tabs')}
+        className="no-print relative mb-4 grid grid-cols-2 gap-1.5 overflow-hidden rounded-2xl border border-brand-dark bg-brand-dark p-1.5 pl-2.5 shadow-lg shadow-brand-dark/20 sm:inline-grid sm:grid-cols-[auto_auto]"
+      >
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-brand-light/70" />
+        <div aria-hidden="true" className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full border border-white/[0.08]" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-10 left-1/3 h-24 w-24 rounded-full bg-brand-light/[0.08]" />
+        {[
+          {
+            id: 'pending',
+            icon: 'check' as const,
+            label: t('নিশ্চিতকরণ', 'Confirmations'),
+            count: pending.length,
+          },
+          {
+            id: 'all',
+            icon: 'wallet' as const,
+            label: t('সব জমা', 'All deposits'),
+            count: 0,
+          },
+        ].map((item) => {
+          const isActive = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setTab(item.id)}
+              className={`relative flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light/80 ${
+                isActive
+                  ? 'bg-white text-brand-dark shadow-md shadow-brand-dark/20'
+                  : 'text-brand-light hover:bg-white/[0.08] hover:text-white'
+              }`}
+            >
+              <Icon
+                name={item.icon}
+                className={`h-4 w-4 shrink-0 ${isActive ? 'text-brand-dark' : 'text-brand-light'}`}
+              />
+              <span className="truncate">{item.label}</span>
+              {item.count > 0 && (
+                <span
+                  className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-bold leading-none ${
+                    isActive
+                      ? 'border-amber-200 bg-amber-100 text-amber-800'
+                      : 'border-amber-300/30 bg-amber-300/15 text-amber-200'
+                  }`}
+                >
+                  {num(item.count)}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
       <Async loading={m.isLoading} error={m.error} onRetry={() => m.refetch()}>
         {tab === 'pending' ? (
           pending.length === 0 ? <p className="py-12 text-center text-slate-500"><Icon name="check" className="mx-auto mb-2 h-9 w-9 text-emerald-500" />{t('কোনো অপেক্ষমাণ জমা নেই', 'No pending deposits')}</p> : (
